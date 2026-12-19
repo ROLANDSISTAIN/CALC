@@ -48,19 +48,19 @@ jobs:
         run: ./gradlew assembleDebug --no-daemon
 
       - name: Nommer le fichier
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk Position.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk CALC.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Position-apk
-          path: Position.apk
+          name: CALC-apk
+          path: CALC.apk
 
       - name: Publier la version
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "build-${{ github.run_number }}" Position.apk \
+          gh release create "build-${{ github.run_number }}" CALC.apk \
             --target "${{ github.sha }}" \
-            --title "Position, version ${{ github.run_number }}" \
+            --title "CALC, version ${{ github.run_number }}" \
             --notes "Dernier changement : $(git log -1 --pretty=%s)" \
             --latest

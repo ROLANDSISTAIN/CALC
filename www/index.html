@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1030">
-<title>Calculateur de position</title>
+<title>CALC</title>
 <style>
 @font-face{font-family:'Outfit';font-weight:400;font-style:normal;font-display:swap;src:url('fonts/outfit-latin-400-normal.woff2') format('woff2')}
 @font-face{font-family:'Outfit';font-weight:500;font-style:normal;font-display:swap;src:url('fonts/outfit-latin-500-normal.woff2') format('woff2')}
@@ -80,6 +80,13 @@ select option,select optgroup{background:var(--surface);color:var(--text)}
 .seg button{height:52px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-size:15px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--hot);color:var(--on-hot)}
 .seg.sm button{height:34px;font-size:12px;letter-spacing:.08em}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.duo .field{align-content:start;gap:10px}
+.duo .lbl{height:40px}
+.duo .seg.sm{padding:3px}
+.duo .seg.sm button{height:30px;padding:0 10px}
+.duo input{height:60px;font-size:22px;padding:0 16px}
+.duo select{padding-left:16px}
 .big{position:relative}
 .big input{height:84px;font-size:44px;font-weight:700;padding-right:100px;letter-spacing:-.02em;border-radius:22px}
 .big span{position:absolute;right:20px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:700;letter-spacing:.18em;color:var(--muted);pointer-events:none}
@@ -143,7 +150,7 @@ body{margin:0}
 
 <main class="app" id="main">
   <div class="top">
-    <span class="mark">Position</span>
+    <span class="mark">CALC</span>
     <button type="button" class="acct" id="openSheet" aria-haspopup="dialog" aria-label="Comptes et réglages">
       <span class="n" id="aName">Compte</span>
       <span class="b" id="aBal"></span>
@@ -159,8 +166,21 @@ body{margin:0}
   </section>
 
   <section class="blk">
-    <label class="lbl" for="pair">Paire</label>
-    <select id="pair"></select>
+    <div class="duo">
+      <div class="field">
+        <label class="lbl" for="pair">Paire</label>
+        <select id="pair"></select>
+      </div>
+      <div class="field">
+        <div class="lbl"><label for="risk">Risque</label>
+          <div class="seg sm" id="rMode" role="group" aria-label="Unité du risque">
+            <button type="button" data-val="pct" aria-pressed="true">%</button>
+            <button type="button" data-val="amt" aria-pressed="false" id="rCur">USD</button>
+          </div>
+        </div>
+        <input id="risk" type="text" inputmode="decimal" autocomplete="off" placeholder="1">
+      </div>
+    </div>
   </section>
 
   <section class="blk">
@@ -223,16 +243,6 @@ body{margin:0}
           <label class="lbl" for="eBal">Solde (capital)</label>
           <input id="eBal" type="text" inputmode="decimal" autocomplete="off">
         </div>
-      </section>
-      <section class="blk">
-        <div class="lbl"><label for="eRisk">Risque par trade</label>
-          <div class="seg sm" id="eMode" role="group" aria-label="Unité du risque" style="min-width:132px">
-            <button type="button" data-val="pct" aria-pressed="true">%</button>
-            <button type="button" data-val="amt" aria-pressed="false">Montant</button>
-          </div>
-        </div>
-        <input id="eRisk" type="text" inputmode="decimal" autocomplete="off">
-        <p class="hint" id="eRiskHint"></p>
       </section>
       <section class="blk" style="padding-bottom:0">
         <button type="button" class="danger" id="delAcc">Supprimer ce compte</button>
@@ -320,7 +330,8 @@ function calc(){
   var slp=num(sl);
   if(!(slp>0)){o.msg='Entre le stop loss en pips.';return o}
   var bal=num(a.bal),rv=num(a.riskVal);
-  if(!(bal>0)||!(rv>0)){o.msg='Complète le solde et le risque du compte « '+a.name+' ».';return o}
+  if(!(rv>0)){o.msg='Entre le risque.';return o}
+  if(!(bal>0)){o.msg='Complète le solde du compte « '+a.name+' » dans les réglages.';return o}
   var ci=conv(m,a.cur),q2a=1;
   if(ci.need){
     var rs=S.rates[ci.label];
@@ -342,6 +353,10 @@ function render(){
   $('aName').textContent=a.name;
   var b=num(a.bal);
   $('aBal').textContent=b>0?nf(b,0,2)+' '+a.cur:a.cur;
+  $('rCur').textContent=a.cur;
+  var rb=$('rMode').querySelectorAll('button');
+  for(var k=0;k<rb.length;k++)rb[k].setAttribute('aria-pressed',String(rb[k].getAttribute('data-val')===a.riskMode));
+  $('risk').placeholder=a.riskMode==='pct'?'1':'100';
 
   var sym=S.pair.slice(0,3)+'/'+S.pair.slice(3);
   var ctx=(S.dir==='buy'?'Achat':'Vente')+' · '+sym;
@@ -415,18 +430,13 @@ function showEdit(id){
   $('shBtn').textContent='Terminé';
   $('viewList').hidden=true;$('viewEdit').hidden=false;
   $('eName').value=a.name;$('eCur').value=a.cur;$('eLev').value=a.lev;
-  $('eBal').value=a.bal;$('eRisk').value=a.riskVal;
-  syncMode(a);
+  $('eBal').value=a.bal;
   var d=$('delAcc');
   d.hidden=S.accounts.length<2;
   d.textContent='Supprimer ce compte';d.className='danger';
   $('sheet').scrollTop=0;
 }
-function syncMode(a){
-  var bs=$('eMode').querySelectorAll('button');
-  for(var i=0;i<bs.length;i++)bs[i].setAttribute('aria-pressed',String(bs[i].getAttribute('data-val')===a.riskMode));
-  $('eRiskHint').textContent=a.riskMode==='pct'?'En pourcentage du solde du compte.':'Montant fixe en '+a.cur+' à chaque trade.';
-}
+function loadRisk(){$('risk').value=acct().riskVal}
 function syncDir(){
   document.body.setAttribute('data-dir',S.dir);
   var bs=$('dir').querySelectorAll('button');
@@ -442,11 +452,20 @@ function init(){
   $('pair').innerHTML=ph;$('pair').value=S.pair;
   $('eCur').innerHTML=CURS.map(function(c){return '<option value="'+c+'">'+c+'</option>'}).join('');
   $('eLev').innerHTML=LEVS.map(function(l){return '<option value="'+l+'">1:'+l+'</option>'}).join('');
-  syncDir();render();
+  syncDir();loadRisk();render();
 
   $('dir').addEventListener('click',function(e){
     var b=e.target.closest('button');if(!b)return;
     S.dir=b.getAttribute('data-val');syncDir();save();render();
+  });
+  $('risk').addEventListener('input',function(){acct().riskVal=this.value;save();render()});
+  $('rMode').addEventListener('click',function(e){
+    var b=e.target.closest('button');if(!b)return;
+    var a=acct(),nm=b.getAttribute('data-val');
+    if(nm===a.riskMode)return;
+    var bal=num(a.bal),rv=num(a.riskVal);
+    if(bal>0&&rv>0)a.riskVal=String(nm==='amt'?Math.round(bal*rv)/100:Math.round(rv/bal*10000)/100);
+    a.riskMode=nm;save();loadRisk();render();
   });
   $('pair').addEventListener('change',function(){S.pair=this.value;lastLabel='';save();render()});
   $('sl').addEventListener('input',function(){sl=this.value;render()});
@@ -479,31 +498,26 @@ function init(){
   $('list').addEventListener('click',function(e){
     var b=e.target.closest('button');if(!b)return;
     var id=b.getAttribute('data-id');
-    if(b.getAttribute('data-act')==='pick'){S.active=id;lastLabel='';save();render();closeSheet()}
+    if(b.getAttribute('data-act')==='pick'){S.active=id;lastLabel='';save();loadRisk();render();closeSheet()}
     else if(b.getAttribute('data-act')==='edit')showEdit(id);
   });
   $('addAcc').addEventListener('click',function(){
     var a={id:uid(),name:'Compte '+(S.accounts.length+1),cur:'USD',bal:'1000',riskMode:'pct',riskVal:'1',lev:'100'};
-    S.accounts.push(a);S.active=a.id;lastLabel='';save();render();showEdit(a.id);
+    S.accounts.push(a);S.active=a.id;lastLabel='';save();loadRisk();render();showEdit(a.id);
     $('eName').focus();$('eName').select();
   });
 
   $('eName').addEventListener('input',function(){var a=acct(editId);a.name=this.value.trim()?this.value:'Compte';save();render()});
-  $('eCur').addEventListener('change',function(){var a=acct(editId);a.cur=this.value;lastLabel='';syncMode(a);save();render()});
+  $('eCur').addEventListener('change',function(){var a=acct(editId);a.cur=this.value;lastLabel='';save();render()});
   $('eLev').addEventListener('change',function(){acct(editId).lev=this.value;save()});
   $('eBal').addEventListener('input',function(){acct(editId).bal=this.value;save();render()});
-  $('eRisk').addEventListener('input',function(){acct(editId).riskVal=this.value;save();render()});
-  $('eMode').addEventListener('click',function(e){
-    var b=e.target.closest('button');if(!b)return;
-    var a=acct(editId);a.riskMode=b.getAttribute('data-val');syncMode(a);save();render();
-  });
   $('delAcc').addEventListener('click',function(){
     if(S.accounts.length<2)return;
     if(!armed){armed=true;this.textContent='Confirmer la suppression';this.className='danger arm';return}
     var id=editId;
     S.accounts=S.accounts.filter(function(a){return a.id!==id});
     if(S.active===id)S.active=S.accounts[0].id;
-    lastLabel='';save();render();showList();
+    lastLabel='';save();loadRisk();render();showList();
   });
 }
 init();

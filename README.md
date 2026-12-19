@@ -1,4 +1,4 @@
-# CALC — Calculateur de position
+# CALC
 
 Calculateur de lot forex pour mobile. Choisis achat ou vente, la paire, le stop loss en pips : il donne le lot à saisir sur MT5.
 
@@ -11,7 +11,7 @@ Calculateur de lot forex pour mobile. Choisis achat ou vente, la paire, le stop 
 À chaque envoi de code sur `main`, GitHub construit l'APK tout seul (onglet **Actions**, environ 5 minutes).
 
 1. Ouvre sur le téléphone : https://github.com/ROLANDSISTAIN/CALC/releases/latest
-2. Télécharge `Position.apk` et ouvre-le. Android demande d'autoriser l'installation depuis le navigateur, une seule fois.
+2. Télécharge `CALC.apk` et ouvre-le. Android demande d'autoriser l'installation depuis le navigateur, une seule fois.
 3. Pour mettre à jour, installe la nouvelle version par-dessus : les données sont conservées.
 
 ## Organisation
