@@ -1,0 +1,66 @@
+name: Construire l'APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Créer le projet Android
+        run: npx cap add android
+
+      - name: Ajuster icône, couleurs et version
+        run: bash tools/android-setup.sh
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+
+      - name: Copier la page dans l'application
+        run: npx cap sync android
+
+      - name: Clé de signature fixe
+        run: |
+          mkdir -p ~/.android
+          cp debug.keystore ~/.android/debug.keystore
+
+      - name: Construire l'APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Nommer le fichier
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Position.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Position-apk
+          path: Position.apk
+
+      - name: Publier la version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "build-${{ github.run_number }}" Position.apk \
+            --target "${{ github.sha }}" \
+            --title "Position, version ${{ github.run_number }}" \
+            --notes "Dernier changement : $(git log -1 --pretty=%s)" \
+            --latest
