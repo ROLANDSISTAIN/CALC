@@ -48,19 +48,19 @@ jobs:
         run: ./gradlew assembleDebug --no-daemon
 
       - name: Nommer le fichier
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk CALC.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Sizer.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: CALC-apk
-          path: CALC.apk
+          name: Sizer-apk
+          path: Sizer.apk
 
       - name: Publier la version
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "build-${{ github.run_number }}" CALC.apk \
+          gh release create "build-${{ github.run_number }}" Sizer.apk \
             --target "${{ github.sha }}" \
-            --title "CALC, version ${{ github.run_number }}" \
+            --title "Sizer, version ${{ github.run_number }}" \
             --notes "Dernier changement : $(git log -1 --pretty=%s)" \
             --latest
